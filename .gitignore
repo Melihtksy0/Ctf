@@ -1,0 +1,6 @@
+*.gz
+rockyou.txt
+__pycache__/
+*.pyc
+Wordlist/*
+!Wordlist/.gitkeep
