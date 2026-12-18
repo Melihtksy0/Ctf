@@ -20,10 +20,13 @@ python3 CTF.py
 
 ## Wordlist/ Klasörü
 
-Boyutları nedeniyle wordlist dosyaları repoya dahil edilmemiştir. İlgili modüllerin çalışabilmesi için aşağıdaki dosyaları `Wordlist/` klasörüne manuel olarak eklemeniz gerekir:
+Temel wordlist dosyaları (Gobuster, Hydra ve Medusa için kullanılan 13 dosya) repoya dahil edilmiştir. Yalnızca büyük boyutu nedeniyle **`rockyou.txt`** hariç tutulmuştur:
 
 - **`rockyou.txt`** — Kali Linux varsayılan yolu: `/usr/share/wordlists/rockyou.txt.gz`
   - Açmak için: `sudo gunzip /usr/share/wordlists/rockyou.txt.gz` ve ardından `Wordlist/rockyou.txt` olarak kopyalayın.
+
+Repoda bulunan wordlist dosyaları:
+
 - **Gobuster (`dir` / `dns` / `vhost`) için:**
   - `common.txt`
   - `DirBuster-2007_directory-list-2.3-small.txt`
