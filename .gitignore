@@ -2,3 +2,14 @@
 rockyou.txt
 __pycache__/
 *.pyc
+*.ovpn
+*.exe
+*.elf
+*.apk
+*_original
+*.pot
+.venv/
+.vscode/
+ctf_history.log
+sessions/
+outputs/

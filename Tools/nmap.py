@@ -5,19 +5,22 @@ NMAP Modülü - Ağ keşfi, port tarama ve servis/işletim sistemi tespiti.
 from Tools.common import (
     RED,
     RESET,
+    YELLOW,
     ask_non_empty,
+    ask_optional,
     clear_output_area,
+    is_root,
     print_module_header,
     run_command,
 )
 
 OPTIONS = [
     ("1", "-sn                   : Ping taraması (port taramadan canlı host keşfi)"),
-    ("2", "-p 1-65535 -sV -sS -T4: Tüm 65535 portu SYN ile tara ve servis versiyonlarını bul"),
-    ("3", "-v -sS -A -T4         : Ayrıntılı agresif tarama (OS, versiyon, script, traceroute)"),
-    ("4", "-v -sS -A -T5         : Çok hızlı (-T5) ayrıntılı agresif tarama"),
-    ("5", "-v -sV -O -sS -T5     : Servis versiyonu (-sV) + İşletim sistemi (-O) tespiti"),
-    ("6", "-Pn -sS -sV           : Host'u canlı varsay (ping atlama) + SYN & versiyon taraması"),
+    ("2", "-p 1-65535 -sV -sS -T4: Tüm 65535 portu SYN ile tara ve servis versiyonlarını bul (root)"),
+    ("3", "-v -sS -A -T4         : Ayrıntılı agresif tarama (OS, versiyon, script, traceroute) (root)"),
+    ("4", "-v -sS -A -T5         : Çok hızlı (-T5) ayrıntılı agresif tarama (root)"),
+    ("5", "-v -sV -O -sS -T5     : Servis versiyonu (-sV) + İşletim sistemi (-O) tespiti (root)"),
+    ("6", "-Pn -sS -sV           : Host'u canlı varsay (ping atlama) + SYN & versiyon taraması (root)"),
     ("7", "-sC -sV -T4           : Varsayılan NSE scriptleri (-sC) + servis versiyonu (-sV)"),
 ]
 
@@ -55,23 +58,43 @@ PROFILES = {
 
 def run() -> None:
     """Nmap tarama menüsünü çalıştırır."""
-    print_module_header(
-        category_title="NMAP (Ağ & Port Tarama)",
-        description="Hedef sistemdeki açık portları, çalışan servisleri ve işletim sistemini tespit eder.",
-        options=OPTIONS,
-    )
-
     while True:
-        choice = input("Seçim (ID): ").strip()
-        if choice == "0":
-            return
-        if choice not in PROFILES:
-            print(f"{RED}[!] Geçersiz ID{RESET}")
-            continue
-
-        target = ask_non_empty("Hedef (IP veya domain): ")
-        flags, notes = PROFILES[choice]
-        cmd = ["nmap", *flags, target]
-        run_command(cmd, param_notes=notes)
         clear_output_area()
-        return
+        warning = (
+            "Root yetkisi algılanmadı. -sS ve -O taramaları için 'sudo python3 CTF.py' önerilir."
+            if not is_root()
+            else None
+        )
+        print_module_header(
+            category_title="NMAP (Ağ & Port Tarama)",
+            description="Hedef sistemdeki açık portları, çalışan servisleri ve işletim sistemini tespit eder.",
+            options=OPTIONS,
+            warning=warning,
+        )
+
+        while True:
+            choice = input("Seçim (ID): ").strip().lower()
+            if choice in ("0", "q"):
+                return
+            if choice not in PROFILES:
+                print(f"{RED}[!] Geçersiz ID{RESET}")
+                continue
+
+            target = ask_non_empty("Hedef (IP veya domain): ")
+            base_flags, notes = PROFILES[choice]
+            flags = list(base_flags)
+
+            needs_root = "-sS" in flags or "-O" in flags
+            if needs_root and not is_root():
+                print(
+                    f"{YELLOW}[!] Bu profil root yetkisi gerektiriyor (-sS / -O). "
+                    f"Root olmadan -sT (TCP connect) ile devam edilebilir.{RESET}"
+                )
+                fallback = ask_optional("Root olmadan -sT ile çalıştırılsın mı? (E/h): ").lower()
+                if fallback in ("", "e", "evet", "y", "yes"):
+                    flags = ["-sT" if f == "-sS" else f for f in flags if f != "-O"]
+                    notes += " | (Root olmadığı için -sS -> -sT dönüştürüldü, -O çıkarıldı.)"
+
+            cmd = ["nmap", *flags, target]
+            run_command(cmd, param_notes=notes)
+            break

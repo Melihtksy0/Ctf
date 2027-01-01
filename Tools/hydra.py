@@ -9,6 +9,7 @@ from Tools.common import (
     ask_optional,
     ask_pass_wordlist,
     ask_user_option,
+    clear_output_area,
     print_module_header,
     run_command,
 )
@@ -24,13 +25,6 @@ OPTIONS = [
 
 def run() -> None:
     """Hydra menüsünü çalıştırır."""
-    print_module_header(
-        category_title="HYDRA (Online Brute-Force)",
-        description="SSH, FTP, SMB, MySQL ve Web Login formlarına paralel parola denemeleri yapar.",
-        options=OPTIONS,
-        warning="Sadece CTF/lab ortamında, izinli hedeflerde kullanın.",
-    )
-
     service_map = {
         "1": "ssh",
         "2": "ftp",
@@ -39,50 +33,63 @@ def run() -> None:
     }
 
     while True:
-        choice = input("Servis Seçimi (ID): ").strip()
-        if choice == "0":
-            return
+        clear_output_area()
+        print_module_header(
+            category_title="HYDRA (Online Brute-Force)",
+            description="SSH, FTP, SMB, MySQL ve Web Login formlarına paralel parola denemeleri yapar.",
+            options=OPTIONS,
+            warning="Sadece CTF/lab ortamında, izinli hedeflerde kullanın.",
+        )
 
-        if choice in service_map:
-            service = service_map[choice]
-            target = ask_non_empty("Hedef IP: ")
-            user_opt = ask_user_option("-l", "-L")
-            if user_opt is None:
-                continue
-            u_flag, u_val = user_opt
-            p_list = ask_pass_wordlist()
-            if p_list is None:
-                continue
+        while True:
+            choice = input("Servis Seçimi (ID): ").strip().lower()
+            if choice in ("0", "q"):
+                return
 
-            cmd = ["hydra", u_flag, u_val, "-P", p_list, target, service]
-            notes = (
-                f"{u_flag}: Kullanıcı adı/listesi | -P: Şifre wordlist'i | "
-                f"{target}: Hedef IP | {service}: Hedef servis modülü."
-            )
-            run_command(cmd, param_notes=notes)
-            return
+            if choice in service_map:
+                service = service_map[choice]
+                target = ask_non_empty("Hedef IP: ")
+                user_opt = ask_user_option("-l", "-L")
+                if user_opt is None:
+                    break
+                u_flag, u_val = user_opt
+                p_list = ask_pass_wordlist()
+                if p_list is None:
+                    break
 
-        if choice == "3":
-            target = ask_non_empty("Hedef IP / Host: ")
-            endpoint = ask_non_empty("Login endpoint path'i (örn: /login.php): ")
-            user_field = ask_optional("Kullanıcı adı form alanı (varsayılan: username): ") or "username"
-            pass_field = ask_optional("Şifre form alanı (varsayılan: password): ") or "password"
-            fail_msg = ask_non_empty("Başarısız giriş mesajı (örn: Invalid credentials): ")
-            user_opt = ask_user_option("-l", "-L")
-            if user_opt is None:
-                continue
-            u_flag, u_val = user_opt
-            p_list = ask_pass_wordlist()
-            if p_list is None:
-                continue
+                cmd = ["hydra", u_flag, u_val, "-P", p_list, target, service]
+                notes = (
+                    f"{u_flag}: Kullanıcı adı/listesi | -P: Şifre wordlist'i | "
+                    f"{target}: Hedef IP | {service}: Hedef servis modülü."
+                )
+                run_command(cmd, param_notes=notes)
+                break
 
-            form_spec = f"{endpoint}:{user_field}=^USER^&{pass_field}=^PASS^:{fail_msg}"
-            cmd = ["hydra", u_flag, u_val, "-P", p_list, target, "http-post-form", form_spec]
-            notes = (
-                f"{u_flag}: Kullanıcı | -P: Şifre listesi | http-post-form: POST form modülü.\n"
-                "^USER^ ve ^PASS^ yer tutucuları Hydra tarafından wordlist'ten doldurulur."
-            )
-            run_command(cmd, param_notes=notes)
-            return
+            if choice == "3":
+                target = ask_non_empty("Hedef IP / Host: ")
+                endpoint = ask_non_empty("Login endpoint path'i (örn: /login.php): ")
+                if not endpoint.startswith("/"):
+                    endpoint = f"/{endpoint}"
+                user_field = ask_optional("Kullanıcı adı form alanı (varsayılan: username): ") or "username"
+                pass_field = ask_optional("Şifre form alanı (varsayılan: password): ") or "password"
+                fail_msg = ask_non_empty("Başarısız giriş mesajı (örn: Invalid credentials): ")
+                user_opt = ask_user_option("-l", "-L")
+                if user_opt is None:
+                    break
+                u_flag, u_val = user_opt
+                p_list = ask_pass_wordlist()
+                if p_list is None:
+                    break
 
-        print(f"{RED}[!] Geçersiz ID{RESET}")
+                escaped_fail_msg = fail_msg.replace(r"\:", ":").replace(":", r"\:")
+                form_spec = f"{endpoint}:{user_field}=^USER^&{pass_field}=^PASS^:F={escaped_fail_msg}"
+                cmd = ["hydra", u_flag, u_val, "-P", p_list, target, "http-post-form", form_spec]
+                notes = (
+                    f"{u_flag}: Kullanıcı adı/listesi | -P: Şifre listesi | http-post-form: POST form modülü.\n"
+                    "^USER^ ve ^PASS^ yer tutucuları Hydra tarafından doldurulur; "
+                    "F= başarısız giriş metnini belirtir (':' karakterleri '\\:' ile kaçırılır)."
+                )
+                run_command(cmd, param_notes=notes)
+                break
+
+            print(f"{RED}[!] Geçersiz ID{RESET}")
