@@ -8,7 +8,7 @@ from __future__ import annotations
 import datetime
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import platform
 import shlex
 import shutil
@@ -743,12 +743,19 @@ def _strip_outer_quotes(token: str) -> str:
     return token
 
 
+def _path_stem(raw: str) -> str:
+    """İşletim sisteminden bağımsız (WindowsPath/PosixPath örneklemeden) dosya kök adını döndürür."""
+    if os.name == "nt" or "\\" in raw:
+        return PureWindowsPath(raw).stem
+    return PurePosixPath(raw).stem
+
+
 def _sanitize_cmd_for_log(exec_cmd: list[str] | str, stdout_path: str | None) -> str:
     """Hassas parola argümanlarını (steghide -p, weevely) log için maskeler."""
     if isinstance(exec_cmd, list):
         safe_parts = list(exec_cmd)
         if safe_parts:
-            tool = Path(safe_parts[0]).stem.lower()
+            tool = _path_stem(safe_parts[0]).lower()
             if tool == "steghide":
                 for idx, part in enumerate(safe_parts[:-1]):
                     if part == "-p":
@@ -771,7 +778,7 @@ def _extract_tool_stem(exec_cmd: list[str] | str) -> str:
     """Komut başlığından dosya adı için güvenli kısa araç adını çıkarır."""
     raw = ""
     if isinstance(exec_cmd, list) and exec_cmd and isinstance(exec_cmd[0], str):
-        raw = Path(exec_cmd[0]).stem.lower()
+        raw = _path_stem(exec_cmd[0]).lower()
     safe = "".join(ch if (ch.isalnum() or ch in ("-", "_")) else "_" for ch in raw).strip("_")
     return safe or "cmd"
 
