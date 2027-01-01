@@ -261,7 +261,7 @@ def inspect_archive(path: str | Path) -> dict[str, object]:
                     )
         except (zipfile.BadZipFile, EOFError) as exc:
             raise ValueError(f"Bozuk ZIP arşivi: {exc}") from exc
-    elif tarfile.is_tarfile(file_path):
+    elif tarfile.is_tarfile(str(file_path)):
         fmt = "tar"
         try:
             with tarfile.open(file_path, "r:*") as tf:

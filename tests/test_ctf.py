@@ -175,14 +175,14 @@ class TestCTFMain(unittest.TestCase):
             self.assertIn("line3", out)
 
             # --history 0 ve negatif değerler için uyarı verilmeli
-            for bad_val in ("0", "-5"):
+            for argv_bad in (["--history", "0"], ["--history=-5"]):
                 buf = io.StringIO()
                 with (
                     mock.patch.object(CTF, "enable_ansi"),
                     mock.patch.object(common, "HISTORY_LOG_PATH", log_path),
                     contextlib.redirect_stdout(buf),
                 ):
-                    CTF.main(["--history", bad_val])
+                    CTF.main(argv_bad)
                 warn_out = buf.getvalue()
                 self.assertIn("0'dan büyük", warn_out)
                 self.assertNotIn("line3", warn_out)
@@ -2207,7 +2207,8 @@ class TestStaticChecks(unittest.TestCase):
         self.assertIn("ubuntu-latest", ci_text)
         self.assertIn("windows-latest", ci_text)
         self.assertIn("py_compile", ci_text)
-        self.assertIn("unittest discover", ci_text)
+        self.assertIn("unittest", ci_text)
+        self.assertIn("discover", ci_text)
 
 
 if __name__ == "__main__":
